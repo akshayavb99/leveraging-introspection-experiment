@@ -1,0 +1,139 @@
+{
+  "dataset": "LiveBench v1",
+  "source_directory": "/home/pooja/LiveBench/v1/livebench/data/live_bench",
+  "livebench_git_commit": "97747e5519c36b880ef415a474561e38f47b2131",
+  "random_seed": 42,
+  "total_selected": 50,
+  "category_counts": {
+    "data_analysis": 10,
+    "math": 20,
+    "reasoning": 20
+  },
+  "task_counts": {
+    "data_analysis/cta": 4,
+    "data_analysis/tablejoin": 3,
+    "data_analysis/tablereformat": 3,
+    "math/AMPS_Hard": 7,
+    "math/math_comp": 7,
+    "math/olympiad": 6,
+    "reasoning/spatial": 7,
+    "reasoning/web_of_lies_v2": 7,
+    "reasoning/zebra_puzzle": 6
+  },
+  "task_selection_details": {
+    "math/AMPS_Hard": {
+      "release_date": "2024-08-31",
+      "available_questions": 50,
+      "selected_count": 7,
+      "selected_question_ids": [
+        "c71563a982aa8ce77ac79c1dfe087c1d70c2dea295bd70d5f80e56ca033ddf64",
+        "22a38bfb413b5947af60a90709f4612bd09fc3701d4051e0fcc8fb004efa642d",
+        "05db4067b068c41f0b33744b96818a21b35eacdbd3ea11d3bbc77fa36aa93b6f",
+        "402e56855bea7ba7f63c4dfd700c95432efeb626c6d303e4e51d5d4c9557db6a",
+        "3cdee33a05b94777870a69289db8a289e4ac5e7da79c4b6c915f0eed46e5ab59",
+        "390df766dea6530de723fbfa348d43441128d2e03e39d75591791c7d39186120",
+        "253a180a13ca7208af286f9fbc80295acf290ce1606af1b4e19a5e304467c967"
+      ]
+    },
+    "math/math_comp": {
+      "release_date": "2024-08-31",
+      "available_questions": 50,
+      "selected_count": 7,
+      "selected_question_ids": [
+        "ef0483f5de00f8c7f9e0a79d2f1cc8958478ba06e1163792d37fe2e12f14f6ae",
+        "227147e198205bb2e251c982a389c7f3e7c1bedc81feec84913b53c7a89cbd44",
+        "dc035306b43327d85c2c54dbf8d32fc1feb4addb472030e59bed020722b48d02",
+        "bd36e8c846ae88f3171a68d56c4ea599d7805f138db7b0e26835cf1ab8f6dee1",
+        "1709fd106660c9c52870fe7a91a8307224d3b45a4d42002967b99dc87f2c11de",
+        "c3dde5118315216fd90a1639953dbb90d4d3fe3a4ec88f390d0eefb07502328f",
+        "96bf60de6944396a3ac549a25a2c5cb2cbcd1f30eec8203fb96e29622e14b711"
+      ]
+    },
+    "math/olympiad": {
+      "release_date": "2024-08-31",
+      "available_questions": 36,
+      "selected_count": 6,
+      "selected_question_ids": [
+        "11f95734f602e7d1481f9887ca7fc8bed83258e22fd5c443449ac159a4732115",
+        "0d3a48049dc5da31531654f59e7866832579f812b892610bd1b178fc4d010d0c",
+        "2a82215ea19fcbded36fa95df35b6e7c5f6ed28b0b5f6c3460b4223f1904a536",
+        "56155e5b8c1dc430cc262691aea0a75d71f7dee78b6e15304607caf0b56ecfbd",
+        "5b9c56e9392dd999162474f10addf1a3a72f1d8b1c8bafc999ccec6f22194c18",
+        "6d9bd0806e27f34ff88209075cad638ca0ed6662f499c74bdd3a256d3511b9fe"
+      ]
+    },
+    "reasoning/spatial": {
+      "release_date": "2024-07-26",
+      "available_questions": 50,
+      "selected_count": 7,
+      "selected_question_ids": [
+        "c8f81f9118ead46ae1d37dbfbecd6cbad05b5f2616aac56363cb16a283ab04c4",
+        "0b02d4ab897f5f7eae1f5715f159ba9309ae8e91ce0403d8df960db77253e36c",
+        "a62d773cf471eb77fefc4ae5ad852b13bd561ef41bfd1d7260ca08e8ee67be6a",
+        "36a9c56b72919f6ee03ed6e929a2e9abfb58b0084a8cab91119393f396faa26e",
+        "f2a76bdd345c47700ec8b8df974d871d3f2102114c24933b6da249af92ee7f33",
+        "d968c11d5c594e036b8cdcb02bfd1e3251d48d1b21d8a6f9ab86eb6926ac50f8",
+        "a168a29cf1565ab72ef24b88e68655b3ef4320bba13fbd8be2cb947abf1a3159"
+      ]
+    },
+    "reasoning/web_of_lies_v2": {
+      "release_date": "2024-06-24",
+      "available_questions": 50,
+      "selected_count": 7,
+      "selected_question_ids": [
+        "92bb60ed8fe8f01ae8ed962c504f73b598e541a89fcb2d800685230220f44bd8",
+        "45e0ba5954d21f3a14f9c43efbe27d4fcf5a045c8e74dfe8e455aee9b4d0259b",
+        "949c26c188288bf6bf4bbadfa31155caea0b68c9184e5a20307460e0232b5449",
+        "c4cb06e7b75e6427e5057e4c8ba3bdce9ce8f90268e01758aea1a07db5e40dbd",
+        "5562c71e7b85254ac414378bbef6b77f2e7c35380c848f3c0a15d6697f8b3e28",
+        "0daa7ca38beec4441b9d5c04d0b98912322926f0a3ac28a5097889d4ed83506f",
+        "3cba9b1cc31983abc6df354e887775b23962c63c79352faac086b1ec3bb10786"
+      ]
+    },
+    "reasoning/zebra_puzzle": {
+      "release_date": "2024-11-25",
+      "available_questions": 50,
+      "selected_count": 6,
+      "selected_question_ids": [
+        "d99123f5dae428ffc74487c853ff6a440a5d3f3ffdc47006175db53ff4a5054c",
+        "977a0ea5fc1727ca664cd2af90b5c4a2f36648891e8f5b6ad047512df081a4d8",
+        "7f1b41d1cdf3a3cf65c6107f8bb29f112137dc875cff80dc667c4cab83c4037a",
+        "709c3cb6f68c39f7fac17d28cbfef62a41eb2ab52cb44d2b35c402395d0126c4",
+        "4d307a56c0beed06090c18b6a431f82f1292d895bdc3186452a36eb33bc6f095",
+        "5c484e793c5fbab10f9d42025bd34db662a33f04ccf3f2157fad7fba1d3fe843"
+      ]
+    },
+    "data_analysis/cta": {
+      "release_date": "2024-06-24",
+      "available_questions": 50,
+      "selected_count": 4,
+      "selected_question_ids": [
+        "f9bcb466e175b91a55ff30f1265ad410a93737012e3e6c8f288adcd3525f5d7e",
+        "5f2869cd7e61c776c9b5ceb1ee3f92fd09cb1b636d76bf32e573d6a8a8faced0",
+        "1845745b3354782800cff1a055131c3e64c58719dced8d96d69083ab210e0391",
+        "178c1f72e05a48d00980e3f21a6a33eb66c2c5fd87d78b72a92d4423cf3b3e40"
+      ]
+    },
+    "data_analysis/tablejoin": {
+      "release_date": "2024-06-24",
+      "available_questions": 50,
+      "selected_count": 3,
+      "selected_question_ids": [
+        "7c99777b2f4c5a9c88cc1f04d0345ac7b1e9dea2c7ac74b3fbf683e59bbf38f4",
+        "145cfcc10c148be13cc52c96a77611ff6fa5a2b2f756b7f8f9bc0220404a83d7",
+        "587e13e04d18246f787cc8d41da67701eb1343795150a63b1996c5ec8270b20e"
+      ]
+    },
+    "data_analysis/tablereformat": {
+      "release_date": "2024-06-24",
+      "available_questions": 50,
+      "selected_count": 3,
+      "selected_question_ids": [
+        "56ace477670fa1527771dc1a4f2babac3b704f1c313b8981a53ce892f55b6c05",
+        "c55626b8561ca43f0fdf11e24b2083c4d3180a83c87ea6171a159a1e82f1da54",
+        "31b5500fbd88c9b6087f15229a84578b6863700ef5b4bf2c645d8927a4723a77"
+      ]
+    }
+  },
+  "output_file": "livebench_emotion_50.jsonl"
+}

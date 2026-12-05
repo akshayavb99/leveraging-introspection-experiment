@@ -1,0 +1,9 @@
+# Libraries used by experiments/livebench_emotion (emotion_pipeline.py, run.py)
+# Lower bounds only; I have not tested specific versions. Python 3.10+ recommended.
+
+torch>=2.1               # model + activation hooks. Install the build that matches your GPU (see pytorch.org)
+transformers>=4.43       # Llama 3.1 support (AutoModelForCausalLM, AutoTokenizer, chat templates)
+accelerate>=0.26         # needed for device_map="auto" when loading the model
+huggingface_hub>=0.23    # `huggingface-cli login` for the gated Llama 3.1 model (also pulled in by transformers)
+numpy>=1.24              # activation arrays, vector scoring, .npz storage
+pandas>=2.0              # emotion score tables (emotion_scores.csv)
