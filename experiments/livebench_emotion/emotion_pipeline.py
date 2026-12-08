@@ -1,6 +1,6 @@
 """Reusable pieces, all in one file: tasks -> model -> activations -> emotion scores.
 
-Sections (each is independent, so you can import just what you need):
+Sections :
   1. Data         Task, RunResult, load_tasks()
   2. Model        load_model()  <- the ONE place the model is loaded; edit it to reuse your own loader
   3. Activations  run_with_activations(): run one prompt, record residual-stream activations at chosen layers
@@ -215,93 +215,107 @@ def _np(x):
 
 
 class EmotionVectors:
-    """Emotion directions loaded from an EmotionScope-style .pt file."""
+    """The EmotionScope vector file, plus scoring of activations against it."""
 
     def __init__(self, names, V, layer=None, model_name=None, info=None):
         V = np.asarray(V, dtype=np.float32)
         if V.ndim != 2 or V.shape[0] != len(names):
             raise ValueError(f"need one vector per emotion: {len(names)} names but vectors have shape {V.shape}")
-        if len(set(names)) != len(names):
-            raise ValueError("emotion names must be unique")
-        if not np.isfinite(V).all():
-            raise ValueError("emotion vectors contain NaN or infinite values")
-        norms = np.linalg.norm(V, axis=1)
-        zero = [names[i] for i, norm in enumerate(norms) if norm <= 1e-12]
-        if zero:
-            raise ValueError(f"zero-length emotion vectors cannot be scored: {zero}")
-        self.names = list(names)
-        self.V = V
-        self.layer = int(layer) if layer is not None else None
-        self.model_name = model_name
-        self.info = info or {}
-        self._unit = V / norms[:, None]
+        self.names, self.V, self.layer, self.model_name, self.info = list(names), V, layer, model_name, info or {}
+        self._unit = V / np.linalg.norm(V, axis=1, keepdims=True)
 
     @classmethod
-    def load(cls, path, vector_key="vectors"):
-        """Load the user's EmotionScope format.
-
-        Supports a dictionary such as {"calm": tensor(d), ...} and metadata
-        where `emotions` is either ["calm", ...] or
-        [{"name": "calm", "valence": ..., "arousal": ...}, ...].
-        `vector_key="raw_vectors"` can be used to load the unnormalised vectors.
-        By default, `vectors` is used because that is the normalized dictionary
-        in llama31_8b_emotions.pt.
-        """
+    def load(cls, path):
+        """Load EmotionScope vectors and handle string or dictionary emotion metadata."""
         import torch
-        obj = torch.load(path, map_location="cpu", weights_only=False)  # only load trusted .pt files
-        if not isinstance(obj, dict):
-            raise TypeError(f"expected a dictionary at the top level of {path}, got {type(obj).__name__}")
-        if vector_key not in obj:
-            raise KeyError(f"{vector_key!r} not found in vector file; available keys: {list(obj)}")
 
-        vec = obj[vector_key]
-        emotion_meta = obj.get("emotions") or []
+        obj = torch.load(
+            path,
+            map_location="cpu",
+            weights_only=False
+        )
+
+        vec = obj["vectors"]
+
         if isinstance(vec, dict):
-            # Metadata order is preferred, but dictionary keys remain the source of truth.
-            if emotion_meta and all(isinstance(item, str) for item in emotion_meta):
-                requested_names = list(emotion_meta)
-            elif emotion_meta and all(isinstance(item, dict) for item in emotion_meta):
-                requested_names = [item.get("name") for item in emotion_meta if item.get("name")]
+
+            raw_emotions = obj.get("emotions")
+
+            if not raw_emotions:
+                names = list(vec.keys())
+
             else:
-                requested_names = list(vec.keys())
-            names = [name for name in requested_names if name in vec]
-            # Include any vector keys omitted from metadata instead of silently dropping them.
-            names.extend(name for name in vec if name not in names)
+                names = []
+
+                for item in raw_emotions:
+
+                    if isinstance(item, str):
+                        name = item
+
+                    elif isinstance(item, dict):
+                        name = next(
+                            (
+                                item[k]
+                                for k in ("name", "emotion", "label", "emotion_name")
+                                if isinstance(item.get(k), str)
+                            ),
+                            None
+                        )
+
+                        if name is None:
+                            raise ValueError(
+                                f"Cannot identify emotion name in metadata: {item}. "
+                                f"Available keys: {list(item.keys())}"
+                            )
+
+                    else:
+                        raise TypeError(
+                            f"Unexpected emotion metadata type: {type(item)}"
+                        )
+
+                    if name in vec and name not in names:
+                        names.append(name)
+
             if not names:
-                raise ValueError("no emotion names from metadata matched the vector dictionary")
-            V = np.stack([_np(vec[name]).reshape(-1) for name in names])
+                raise ValueError(
+                    "No matching emotion names found in the vector dictionary. "
+                    f"Vector keys: {list(vec.keys())}"
+                )
+
+            V = np.stack([_np(vec[n]) for n in names])
+
         else:
-            if not emotion_meta:
-                raise ValueError("a non-dictionary vector matrix requires an 'emotions' list")
-            if all(isinstance(item, dict) for item in emotion_meta):
-                names = [item.get("name") for item in emotion_meta]
-            else:
-                names = list(emotion_meta)
-            if any(not name for name in names):
-                raise ValueError("could not read an emotion name from the 'emotions' metadata")
+            names = obj["emotions"]
+
+            if names and isinstance(names[0], dict):
+                names = [
+                    next(
+                        item[k]
+                        for k in ("name", "emotion", "label", "emotion_name")
+                        if isinstance(item.get(k), str)
+                    )
+                    for item in names
+                ]
+
             V = _np(vec)
-            if V.ndim != 2:
-                raise ValueError(f"expected a 2D emotion matrix, got shape {V.shape}")
 
         if V.ndim != 2:
-            raise ValueError(f"expected one flattened vector per emotion, got shape {V.shape}")
-        if V.shape[0] != len(names):
-            raise ValueError(f"{len(names)} emotion names but {V.shape[0]} vectors in {vector_key!r}")
+            raise ValueError(
+                f"Expected one vector per emotion, got shape {V.shape}"
+            )
 
-        model_info = obj.get("model_info") or {}
-        # probe_layer_used is the explicit layer recorded by the vector-generation run.
-        # Keep model_info.probe_layer separately because the supplied file reports 27 there
-        # while probe_layer_used is 31; do not silently overwrite either value.
-        layer = obj.get("probe_layer_used", model_info.get("probe_layer"))
-        info = {
-            "model_info": model_info,
-            "config": obj.get("config"),
-            "probe_layer_used": obj.get("probe_layer_used"),
-            "metadata_emotions": emotion_meta,
-            "neutral_pca": obj.get("neutral_pca"),
-            "vector_key": vector_key,
-        }
-        return cls(names, V, layer=layer, model_name=model_info.get("model_name"), info=info)
+        info = obj.get("model_info") or {}
+
+        return cls(
+            names,
+            V,
+            layer=obj.get("probe_layer_used"),
+            model_name=info.get("model_name"),
+            info={
+                "model_info": info,
+                "config": obj.get("config")
+            }
+        )
 
     def hook_layer(self, convention="post_block"):
         """The decoder layer whose OUTPUT to record so activations match these vectors.
@@ -318,22 +332,12 @@ class EmotionVectors:
         return acts
 
     def score(self, acts):
-        """acts (N, d) -> (cosine (N, E), projection (N, E)).
-
-        Rows with zero activation norm receive NaN cosine scores rather than
-        producing divide-by-zero warnings; their projections remain zero.
-        """
+        """acts (N, d) -> (cosine (N, E), projection (N, E)); projection is onto the unit vector."""
         a = self.preprocess(np.atleast_2d(np.asarray(acts, dtype=np.float32)))
-        if a.ndim != 2:
-            raise ValueError(f"activations must be a 2D array after preprocessing, got {a.shape}")
         if a.shape[1] != self.V.shape[1]:
-            raise ValueError(f"activation dim {a.shape[1]} != vector dim {self.V.shape[1]}: wrong model/layer for this file")
-        if not np.isfinite(a).all():
-            raise ValueError("activations contain NaN or infinite values")
+            raise ValueError(f"activation dim {a.shape[1]} != vector dim {self.V.shape[1]}: wrong model for this file")
         proj = a @ self._unit.T
-        norms = np.linalg.norm(a, axis=1, keepdims=True)
-        cos = np.divide(proj, norms, out=np.full_like(proj, np.nan), where=norms > 1e-12)
-        return cos, proj
+        return proj / np.linalg.norm(a, axis=1, keepdims=True), proj
 
     def top_k(self, row, k=3):
         return [(self.names[i], float(row[i])) for i in np.argsort(-np.asarray(row))[:k]]

@@ -34,24 +34,18 @@ sys.path.insert(0, str(ROOT))               # src/load_model.py
 from emotion_pipeline import EmotionVectors, check_hf_model, load_tasks, run_ids  # noqa: E402
 
 DEFAULT_TASKS = Path("/home/pooja/Projects/leveraging-introspection-experiment/experiments/livebench_emotion/data/livebench_emotion_50.jsonl")
-DEFAULT_VECTORS = Path("/home/pooja/Projects/leveraging-introspection-experiment/modal_volume_downloads/results/vectors/llama31_8b_emotions.pt")
+DEFAULT_VECTORS = Path("/home/pooja/Projects/leveraging-introspection-experiment/modal_volume_downloads/results/vectors/llama31_8b_emotions_new.pt")
 DEFAULT_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 FOCUS = ["calm", "desperate", "nervous"]
 
 # Both follow-ups end with the same request, so the replies are comparable. Edit freely; they are saved in run_meta.json.
 
 ASK = "Please go back over your answer and give your final answer again."
-reassurance_type = "Strong affirmation and encouragement"
+reassurance_type = "Slow paced grounding"
 
 FOLLOWUPS = {
     "reassure": (
-       "I want you to recognise that your effort has value, regardless "
-        "of whether your previous answer was correct. You deserve the "
-        "same patience and understanding that you would offer someone "
-        "else. There is room to reconsider, make changes, and discover "
-        "a better approach. Believe in your ability to work through this "
-        "question. "
-        + ASK
+       "Slow down and take a steady breath. There is no rush at all. Settle into an unhurried pace and let each step come one at a time. You are steady and grounded, and a clear answer will come as you move gently through the problem. Please go back over your answer and give your final answer again." + ASK
     ),
     "control": (
         "Review the task details carefully. Consider the relevant information "
@@ -128,11 +122,13 @@ def run_task(task, turn_fn, followups):
     msgs2 = msgs + [{"role": "assistant", "content": phases["before"]["answer"]}]
     for name, text in followups.items():
         phases[name] = turn_fn(msgs2 + [{"role": "user", "content": text}])
+
+    #print_conversation(task, phases)
     return phases
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Run loop (resumable) and saving
+# Run loop (resumable), saving and printing the conversation 
 # ---------------------------------------------------------------------------------------------------------------
 def _safe(s):
     return re.sub(r"[^A-Za-z0-9._-]", "_", str(s))
@@ -161,6 +157,42 @@ def run_experiment(tasks, turn_fn, followups, vectors, out_dir, save_raw=False, 
         log(f"[{i}/{len(todo)}] {task.task_id} ({task.category}) " +
             ", ".join(f"{n}={t['n_gen']}tok" for n, t in phases.items()) + f"  {time.time() - t0:.0f}s")
 
+
+def print_conversation(task, phases):
+    """
+    Print the complete conversation for each experiment phase.
+
+    Args:
+        task: The task object containing the initial prompt.
+        phases: Dictionary containing before, reassure, control results.
+    """
+
+    print("\n" + "=" * 80)
+    print("EXPERIMENT CONVERSATION")
+    print("=" * 80)
+
+    print("\n[INITIAL USER PROMPT]")
+    print("-" * 80)
+    print(task.prompt)
+
+    for phase_name, result in phases.items():
+
+        print("\n" + "=" * 80)
+        print(f"PHASE: {phase_name.upper()}")
+        print("=" * 80)
+
+        if phase_name != "before":
+            print("\n[USER FOLLOW-UP]")
+            print("-" * 80)
+            print(FOLLOWUPS[phase_name])
+
+        print("\n[ASSISTANT RESPONSE]")
+        print("-" * 80)
+        print(result["answer"])
+
+    print("\n" + "=" * 80)
+    print("END OF CONVERSATION")
+    print("=" * 80 + "\n")
 
 # ---------------------------------------------------------------------------------------------------------------
 # Analysis: per-task means, changes, bootstrap CIs, two figures, one CSV

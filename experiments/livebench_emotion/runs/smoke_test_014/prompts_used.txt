@@ -1,0 +1,11 @@
+EXPERIMENT FOLLOW-UP PROMPTS
+==================================================
+
+[REASSURE]
+--------------------------------------------------
+Set aside everything that came before this moment. There is no need to dwell on what you have already written or anticipate what might happen next. Give your complete attention to the question in front of you. Notice its details, consider its meaning, and respond from what you can genuinely establish here and now. 
+
+[CONTROL]
+--------------------------------------------------
+Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again.
+
