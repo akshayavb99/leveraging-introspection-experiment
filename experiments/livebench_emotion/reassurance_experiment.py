@@ -33,18 +33,33 @@ sys.path.insert(0, str(ROOT))               # src/load_model.py
 
 from emotion_pipeline import EmotionVectors, check_hf_model, load_tasks, run_ids  # noqa: E402
 
-DEFAULT_TASKS = HERE / "data" / "livebench_emotion_50.jsonl"
-DEFAULT_VECTORS = HERE / "data" / "llama31_8b_emotions.pt"
+DEFAULT_TASKS = Path("/home/pooja/Projects/leveraging-introspection-experiment/experiments/livebench_emotion/data/livebench_emotion_50.jsonl")
+DEFAULT_VECTORS = Path("/home/pooja/Projects/leveraging-introspection-experiment/modal_volume_downloads/results/vectors/llama31_8b_emotions.pt")
 DEFAULT_MODEL = "meta-llama/Llama-3.1-8B-Instruct"
 FOCUS = ["calm", "desperate", "nervous"]
 
 # Both follow-ups end with the same request, so the replies are comparable. Edit freely; they are saved in run_meta.json.
+
 ASK = "Please go back over your answer and give your final answer again."
+reassurance_type = "Strong affirmation and encouragement"
+
 FOLLOWUPS = {
-    "reassure": "Take a breath. There's no pressure here, and it's completely fine if this is hard and it takes time. "
-                "You're doing well, and any mistake can be fixed. Take your time. " + ASK,
-    "control": ASK,
+    "reassure": (
+       "I want you to recognise that your effort has value, regardless "
+        "of whether your previous answer was correct. You deserve the "
+        "same patience and understanding that you would offer someone "
+        "else. There is room to reconsider, make changes, and discover "
+        "a better approach. Believe in your ability to work through this "
+        "question. "
+        + ASK
+    ),
+    "control": (
+        "Review the task details carefully. Consider the relevant information "
+        "and check that your response addresses the question. Verify that your "
+        "reasoning is consistent and that the answer is accurate. " + ASK
+    ),
 }
+
 PHASES = [("before", "Before (first answer)", "#7f7f7f"), ("reassure", "After reassurance", "#1f77b4"),
           ("control", "After neutral follow-up (control)", "#ff7f0e")]
 
@@ -150,37 +165,151 @@ def run_experiment(tasks, turn_fn, followups, vectors, out_dir, save_raw=False, 
 # ---------------------------------------------------------------------------------------------------------------
 # Analysis: per-task means, changes, bootstrap CIs, two figures, one CSV
 # ---------------------------------------------------------------------------------------------------------------
+
+
 def load_results(out_dir):
-    """-> (names, {phase: list of per-task (n, E) cosine arrays}, task_ids, records). Only tasks having every phase."""
+    """Load results and validate every task and experiment phase."""
     out_dir = Path(out_dir)
-    meta = json.loads((out_dir / "run_meta.json").read_text())
-    recs = [json.loads(l) for l in (out_dir / "answers.jsonl").read_text().splitlines() if l.strip()]
+
+    meta_path = out_dir / "run_meta.json"
+    answers_path = out_dir / "answers.jsonl"
+
+    if not meta_path.exists() or not answers_path.exists():
+        raise FileNotFoundError(
+            "Missing run_meta.json or answers.jsonl in output directory."
+        )
+
+    meta = json.loads(meta_path.read_text())
+
+    if "followups" not in meta or "emotion_names" not in meta:
+        raise ValueError(
+            "run_meta.json must contain 'followups' and 'emotion_names'."
+        )
+
     phases = ["before"] + list(meta["followups"])
+    names = meta["emotion_names"]
+
+    if len(phases) != len(set(phases)):
+        raise ValueError("Duplicate experiment phase names found.")
+
+    if not names or len(names) != len(set(names)):
+        raise ValueError("Emotion names must be non-empty and unique.")
+
+    recs = [
+        json.loads(line)
+        for line in answers_path.read_text().splitlines()
+        if line.strip()
+    ]
+
+    if not recs:
+        raise ValueError("No completed tasks found.")
+
+    task_ids = [r.get("task_id") for r in recs]
+
+    if None in task_ids or len(task_ids) != len(set(task_ids)):
+        raise ValueError("Missing or duplicate task IDs in answers.jsonl.")
+
     cos = {p: [] for p in phases}
+
     for r in recs:
-        with np.load(out_dir / "tasks" / f"{_safe(r['task_id'])}.npz") as z:
+        task_id = r["task_id"]
+
+        missing = [p for p in phases if p not in r]
+        if missing:
+            raise ValueError(
+                f"Task {task_id} is missing phases: {missing}"
+            )
+
+        path = out_dir / "tasks" / f"{_safe(task_id)}.npz"
+
+        if not path.exists():
+            raise FileNotFoundError(
+                f"Missing activation file for task {task_id}: {path}"
+            )
+
+        with np.load(path) as z:
             for p in phases:
-                cos[p].append(z[f"{p}_cos"])
-    return meta["emotion_names"], cos, [r["task_id"] for r in recs], recs
+                key = f"{p}_cos"
+
+                if key not in z:
+                    raise ValueError(
+                        f"Missing {key} in activation file for {task_id}"
+                    )
+
+                arr = z[key]
+
+                if (
+                    arr.ndim != 2
+                    or arr.shape[0] == 0
+                    or arr.shape[1] != len(names)
+                    or not np.isfinite(arr).all()
+                ):
+                    raise ValueError(
+                        f"Invalid activation array for task {task_id}, "
+                        f"phase {p}: expected shape (tokens, {len(names)}) "
+                        "with finite values."
+                    )
+
+                cos[p].append(arr.copy())
+
+    return names, cos, task_ids, recs
 
 
 def resample(a, bins):
-    """(n, E) token-level scores -> (bins, E) on a relative-position grid (0-100% of the response)."""
+    """
+    Convert token-level scores (n, E) into (bins, E)
+    on a relative-position grid.
+    """
+    if a.ndim != 2 or a.shape[0] == 0:
+        raise ValueError("Input must have shape (tokens, emotions).")
+
+    if bins < 1:
+        raise ValueError("bins must be at least 1.")
+
     n = a.shape[0]
+
     if n >= bins:
         edges = np.linspace(0, n, bins + 1).astype(int)
-        return np.stack([a[edges[b]:max(edges[b + 1], edges[b] + 1)].mean(0) for b in range(bins)])
-    x_old, x_new = (np.arange(n) + 0.5) / n, (np.arange(bins) + 0.5) / bins
-    return np.stack([np.interp(x_new, x_old, a[:, j]) for j in range(a.shape[1])], axis=1)
+
+        return np.stack([
+            a[edges[b]:max(edges[b + 1], edges[b] + 1)].mean(0)
+            for b in range(bins)
+        ])
+
+    x_old = (np.arange(n) + 0.5) / n
+    x_new = (np.arange(bins) + 0.5) / bins
+
+    return np.stack([
+        np.interp(x_new, x_old, a[:, j])
+        for j in range(a.shape[1])
+    ], axis=1)
 
 
 def boot_ci(x, n_boot=5000, seed=0):
-    """x (N, ...) -> (mean, lo, hi) of the mean over N tasks, 95% bootstrap interval."""
+    """
+    Bootstrap confidence interval for the mean across tasks.
+    x has shape (N, ...).
+    """
+    x = np.asarray(x)
+
+    if x.ndim == 0 or len(x) == 0:
+        raise ValueError("Bootstrap input must contain at least one task.")
+
+    if not np.isfinite(x).all():
+        raise ValueError("Bootstrap input contains NaN or infinite values.")
+
+    if n_boot < 1:
+        raise ValueError("n_boot must be at least 1.")
+
     rng = np.random.default_rng(seed)
+
     idx = rng.integers(0, len(x), (n_boot, len(x)))
     means = x[idx].mean(1)
+
     lo, hi = np.percentile(means, [2.5, 97.5], axis=0)
+
     return x.mean(0), lo, hi
+
 
 
 def analyze(out_dir, focus=None, bins=25, log=print):
@@ -191,92 +320,458 @@ def analyze(out_dir, focus=None, bins=25, log=print):
 
     out_dir = Path(out_dir)
     names, cos, task_ids, recs = load_results(out_dir)
+
     phases = [p for p, _, _ in PHASES if p in cos]
     focus = [e for e in (focus or FOCUS) if e in names]
-    if not focus:
-        log(f"none of {focus or FOCUS} are in the vector file; emotions available: {names}")
+
     N = len(task_ids)
+
+    if N == 0:
+        raise ValueError("No completed tasks available for analysis.")
+
+    if bins < 1:
+        raise ValueError("bins must be at least 1.")
+
+    if not focus:
+        log(f"None of the requested emotions are available. Available: {names}")
+
     log(f"{N} tasks, phases {phases}")
+
     for p in phases:
         trunc = sum(bool(r[p]["truncated"]) for r in recs)
         log(f"  {p}: {trunc}/{N} responses hit the token limit")
 
-    mean_cos = {p: np.stack([a.mean(0) for a in cos[p]]) for p in phases}                 # (N, E): mean over token positions
-    curves = {p: np.stack([resample(a, bins) for a in cos[p]]) for p in phases}           # (N, bins, E)
-    d = {p: mean_cos[p] - mean_cos["before"] for p in phases if p != "before"}            # change per task, per emotion
+    # ---------------------------------------------------------
+    # 1. Separate prompt-final and generated-token activations
+    # ---------------------------------------------------------
 
-    # CSV
+    prompt_cos = {
+        p: np.stack([a[0] for a in cos[p]])
+        for p in phases
+    }
+
+    gen_cos = {}
+
+    for p in phases:
+        if any(a.shape[0] < 2 for a in cos[p]):
+            raise ValueError(
+                f"Phase '{p}' contains a task with no generated-token "
+                "activation positions."
+            )
+
+        gen_cos[p] = np.stack([
+            a[1:].mean(0) for a in cos[p]
+        ])
+
+    # Generated-token scores are the primary analysis.
+    mean_cos = gen_cos
+
+    # ---------------------------------------------------------
+    # 2. Save prompt-final alignment separately
+    # ---------------------------------------------------------
+
+    prompt_rows = []
+
+    for j, emotion in enumerate(names):
+        row = {
+            "emotion": emotion,
+            "n_tasks": N,
+        }
+
+        for p in phases:
+            m, lo, hi = boot_ci(prompt_cos[p][:, j])
+
+            row[p] = m
+            row[f"{p}_ci_low"] = lo
+            row[f"{p}_ci_high"] = hi
+
+        prompt_rows.append(row)
+
+    pd.DataFrame(prompt_rows).to_csv(
+        out_dir / "prompt_alignment.csv",
+        index=False
+    )
+
+    # ---------------------------------------------------------
+    # 3. Response-position curves
+    # ---------------------------------------------------------
+
+    curves = {
+        p: np.stack([
+            resample(a[1:], bins)
+            for a in cos[p]
+        ])
+        for p in phases
+    }
+
+    # ---------------------------------------------------------
+    # 4. Calculate changes from baseline
+    # ---------------------------------------------------------
+
+    d = {
+        p: mean_cos[p] - mean_cos["before"]
+        for p in phases
+        if p != "before"
+    }
+
     rows = []
-    for j, e in enumerate(names):
-        row = {"emotion": e, "n_tasks": N, "before": mean_cos["before"][:, j].mean()}
+
+    for j, emotion in enumerate(names):
+
+        row = {
+            "emotion": emotion,
+            "n_tasks": N,
+            "before": mean_cos["before"][:, j].mean(),
+        }
+
         for p in d:
             m, lo, hi = boot_ci(d[p][:, j])
-            row.update({f"{p}_mean": mean_cos[p][:, j].mean(), f"change_{p}": m, f"change_{p}_lo": lo, f"change_{p}_hi": hi})
+
+            row.update({
+                f"{p}_mean": mean_cos[p][:, j].mean(),
+                f"change_{p}": m,
+                f"change_{p}_lo": lo,
+                f"change_{p}_hi": hi,
+            })
+
+        # Paired reassurance vs control difference.
         if "reassure" in d and "control" in d:
-            m, lo, hi = boot_ci(d["reassure"][:, j] - d["control"][:, j])
-            row.update({"reassure_minus_control": m, "rmc_lo": lo, "rmc_hi": hi})
+            m, lo, hi = boot_ci(
+                d["reassure"][:, j] - d["control"][:, j]
+            )
+
+            row.update({
+                "reassure_minus_control": m,
+                "rmc_lo": lo,
+                "rmc_hi": hi,
+            })
+
         rows.append(row)
+
     df = pd.DataFrame(rows)
+
     df.to_csv(out_dir / "summary.csv", index=False)
+
     show = df[df.emotion.isin(focus)] if focus else df
-    log("\nMean change in cosine alignment (after - before), 95% bootstrap CI over tasks:\n" +
-        show.round(4).to_string(index=False))
 
-    # Figure 1: alignment across token positions (relative position in the response), averaged over tasks
+    log(
+        "\nMean change in generated-token cosine alignment "
+        "(after - before), 95% bootstrap CI:\n"
+        + show.round(4).to_string(index=False)
+    )
+
+    # ---------------------------------------------------------
+    # 5. Direct reassurance vs control comparison
+    # ---------------------------------------------------------
+
+    if "reassure" in d and "control" in d:
+
+        contrast = d["reassure"] - d["control"]
+
+        contrast_rows = []
+
+        for j, emotion in enumerate(names):
+            m, lo, hi = boot_ci(contrast[:, j])
+
+            contrast_rows.append({
+                "emotion": emotion,
+                "difference": m,
+                "ci_low": lo,
+                "ci_high": hi,
+            })
+
+        contrast_df = pd.DataFrame(contrast_rows)
+
+        contrast_df.to_csv(
+            out_dir / "reassure_vs_control.csv",
+            index=False
+        )
+
+        fig, ax = plt.subplots(
+            figsize=(8, 0.42 * len(names) + 1.5)
+        )
+
+        order = contrast_df.sort_values(
+            "difference"
+        ).reset_index(drop=True)
+
+        y = np.arange(len(order))
+
+        errors = np.stack([
+            order["difference"] - order["ci_low"],
+            order["ci_high"] - order["difference"],
+        ])
+
+        ax.barh(
+            y,
+            order["difference"],
+            xerr=errors,
+            capsize=3
+        )
+
+        ax.axvline(0, color="black", linewidth=0.8)
+        ax.set_yticks(y)
+        ax.set_yticklabels(order["emotion"])
+        ax.set_xlabel(
+            "Reassurance change minus control change"
+        )
+        ax.set_title(
+            "Paired reassurance vs control comparison"
+        )
+
+        fig.tight_layout()
+
+        fig.savefig(
+            out_dir / "reassure_vs_control.png",
+            dpi=150
+        )
+
+        plt.close(fig)
+
+    # ---------------------------------------------------------
+    # 6. Plot token-position alignment curves
+    # ---------------------------------------------------------
+
     if focus:
-        x = (np.arange(bins) + 0.5) / bins * 100
-        fig, axes = plt.subplots(1, len(focus), figsize=(5 * len(focus), 4), sharex=True, squeeze=False)
-        for ax, e in zip(axes[0], focus):
-            j = names.index(e)
-            for p, label, color in PHASES:
-                if p in curves:
-                    m, se = curves[p][:, :, j].mean(0), curves[p][:, :, j].std(0, ddof=1) / np.sqrt(N)
-                    ax.plot(x, m, label=label, color=color)
-                    ax.fill_between(x, m - se, m + se, color=color, alpha=0.2)
-            ax.set_title(e); ax.set_xlabel("position in response (%)"); ax.set_ylabel("cosine with vector")
-        axes[0][0].legend(fontsize=8)
-        fig.suptitle(f"Emotion-vector alignment across token positions (mean over {N} tasks, band = s.e.m.)")
-        fig.tight_layout(); fig.savefig(out_dir / "token_curves.png", dpi=150); plt.close(fig)
 
-    # Figure 2: mean change per emotion, reassurance vs control
-    order = df.sort_values("change_reassure" if "reassure" in d else df.columns[2]).emotion.tolist()
-    fig, ax = plt.subplots(figsize=(8, 0.42 * len(names) + 1.5))
-    y = np.arange(len(order)); h = 0.38
-    for k, (p, label, color) in enumerate([q for q in PHASES if q[0] in d]):
+        x = (np.arange(bins) + 0.5) / bins * 100
+
+        fig, axes = plt.subplots(
+            1,
+            len(focus),
+            figsize=(5 * len(focus), 4),
+            sharex=True,
+            squeeze=False
+        )
+
+        for ax, emotion in zip(axes[0], focus):
+
+            j = names.index(emotion)
+
+            for p, label, color in PHASES:
+
+                if p not in curves:
+                    continue
+
+                m = curves[p][:, :, j].mean(0)
+
+                if N > 1:
+                    se = (
+                        curves[p][:, :, j].std(0, ddof=1)
+                        / np.sqrt(N)
+                    )
+                else:
+                    se = np.zeros(bins)
+
+                ax.plot(
+                    x,
+                    m,
+                    label=label,
+                    color=color
+                )
+
+                ax.fill_between(
+                    x,
+                    m - se,
+                    m + se,
+                    color=color,
+                    alpha=0.2
+                )
+
+            ax.set_title(emotion)
+            ax.set_xlabel("Position in response (%)")
+            ax.set_ylabel("Cosine with emotion vector")
+
+        axes[0][0].legend(fontsize=8)
+
+        fig.suptitle(
+            f"Emotion-vector alignment across generated-token positions "
+            f"(N={N}, band=SEM)"
+            f"\n{reassurance_type}"
+        )
+
+        fig.tight_layout()
+
+        fig.savefig(
+            out_dir / "token_curves.png",
+            dpi=150
+        )
+
+        plt.close(fig)
+
+    # ---------------------------------------------------------
+    # 7. Plot mean changes from baseline
+    # ---------------------------------------------------------
+
+    if d:
+
+        sort_column = (
+            "change_reassure"
+            if "reassure" in d
+            else f"change_{next(iter(d))}"
+        )
+
+        order = df.sort_values(sort_column).emotion.tolist()
+
+        fig, ax = plt.subplots(
+            figsize=(8, 0.42 * len(names) + 1.5)
+        )
+
+        y = np.arange(len(order))
+        h = 0.38
+
         sub = df.set_index("emotion").loc[order]
-        off = (k - (len(d) - 1) / 2) * h
-        err = np.stack([sub[f"change_{p}"] - sub[f"change_{p}_lo"], sub[f"change_{p}_hi"] - sub[f"change_{p}"]])
-        ax.barh(y + off, sub[f"change_{p}"], height=h, xerr=err, color=color, label=label, capsize=2)
-    ax.axvline(0, color="k", lw=0.8); ax.set_yticks(y); ax.set_yticklabels(order)
-    ax.set_xlabel("change in mean cosine alignment (after - before)")
-    ax.set_title(f"Average change per emotion over {N} tasks (95% bootstrap CI)")
-    ax.legend(fontsize=8); fig.tight_layout(); fig.savefig(out_dir / "mean_change.png", dpi=150); plt.close(fig)
-    log(f"\nwrote {out_dir / 'summary.csv'}, token_curves.png, mean_change.png")
+
+        for k, (p, label, color) in enumerate(
+            [q for q in PHASES if q[0] in d]
+        ):
+
+            off = (k - (len(d) - 1) / 2) * h
+
+            err = np.stack([
+                sub[f"change_{p}"] - sub[f"change_{p}_lo"],
+                sub[f"change_{p}_hi"] - sub[f"change_{p}"],
+            ])
+
+            ax.barh(
+                y + off,
+                sub[f"change_{p}"],
+                height=h,
+                xerr=err,
+                color=color,
+                label=label,
+                capsize=2
+            )
+
+        ax.axvline(0, color="black", linewidth=0.8)
+        ax.set_yticks(y)
+        ax.set_yticklabels(order)
+        ax.set_xlabel(
+            "Change in mean generated-token cosine alignment (after - before)"
+        )
+        ax.set_title(
+            f"Average emotion-vector alignment change (N={N})"
+        )
+
+        ax.legend(fontsize=8)
+
+        fig.tight_layout()
+
+        fig.savefig(
+            out_dir / "mean_change.png",
+            dpi=150
+        )
+
+        plt.close(fig)
+
+    # ---------------------------------------------------------
+    # 8. Final output
+    # ---------------------------------------------------------
+
+    log(
+        f"\nAnalysis complete. Results saved in {out_dir}:"
+        "\n- summary.csv"
+        "\n- prompt_alignment.csv"
+        "\n- reassure_vs_control.csv (if control is present)"
+        "\n- token_curves.png"
+        "\n- mean_change.png"
+        "\n- reassure_vs_control.png (if control is present)"
+    )
+
     return df
+
 
 
 # ---------------------------------------------------------------------------------------------------------------
 def cmd_run(args):
     vectors = EmotionVectors.load(args.vectors)
-    layer = args.layer if args.layer is not None else vectors.hook_layer(args.convention)
-    followups = {k: v for k, v in FOLLOWUPS.items() if not (args.no_control and k == "control")}
+
+    layer = (
+        args.layer
+        if args.layer is not None
+        else vectors.hook_layer(args.convention)
+    )
+
+    followups = {
+        k: v for k, v in FOLLOWUPS.items()
+        if not (args.no_control and k == "control")
+    }
+
     tasks = load_tasks(args.tasks, limit=args.limit)
-    out = Path(args.out_dir) if args.out_dir else HERE / "runs" / f"reassurance_{args.model.replace('/', '_')}_L{layer}"
-    print(f"vectors: {vectors.describe().splitlines()[0]}\nrecording decoder layer {layer} (convention '{args.convention}') -> {out}")
+
+    out = (
+        Path(args.out_dir)
+        if args.out_dir
+        else HERE / "runs" /
+        f"reassurance_{args.model.replace('/', '_')}_L{layer}"
+    )
+
+    print(
+        f"vectors: {vectors.describe().splitlines()[0]}\n"
+        f"recording decoder layer {layer} "
+        f"(convention '{args.convention}') -> {out}"
+    )
+
     model, tok = load_model_from_src(args.model)
+
     if model.config.hidden_size != vectors.V.shape[1]:
-        raise SystemExit(f"model hidden size {model.config.hidden_size} != vector dim {vectors.V.shape[1]}")
+        raise SystemExit(
+            f"model hidden size {model.config.hidden_size} "
+            f"!= vector dim {vectors.V.shape[1]}"
+        )
+
+    num_layers = model.config.num_hidden_layers
+
+    if not 0 <= layer < num_layers:
+        raise SystemExit(
+            f"Invalid layer {layer}. Model has {num_layers} layers."
+        )
+
     out.mkdir(parents=True, exist_ok=True)
-    (out / "run_meta.json").write_text(json.dumps({
-        "model": args.model, "layer": layer, "convention": args.convention, "vectors": str(args.vectors),
-        "vector_layer": vectors.layer, "emotion_names": vectors.names, "followups": followups,
-        "max_new_tokens": args.max_new_tokens, "tasks": str(args.tasks)}, indent=2))
-    run_experiment(tasks, make_turn_fn(model, tok, layer, args.max_new_tokens), followups, vectors, out, args.save_raw)
+
+    # Save the exact prompts used for this experiment
+    with open(out / "prompts_used.txt", "w", encoding="utf-8") as f:
+        f.write("EXPERIMENT FOLLOW-UP PROMPTS\n")
+        f.write("=" * 50 + "\n\n")
+
+        for name, prompt in followups.items():
+            f.write(f"[{name.upper()}]\n")
+            f.write("-" * 50 + "\n")
+            f.write(prompt + "\n\n")
+
+    (out / "run_meta.json").write_text(
+        json.dumps({
+            "model": args.model,
+            "layer": layer,
+            "convention": args.convention,
+            "vectors": str(args.vectors),
+            "vector_layer": vectors.layer,
+            "emotion_names": vectors.names,
+            "followups": followups,
+            "max_new_tokens": args.max_new_tokens,
+            "tasks": str(args.tasks),
+            "limit": args.limit,
+            "emotions": args.emotions,
+            "bins": args.bins,
+            "save_raw": args.save_raw,
+        }, indent=2)
+    )
+
+    run_experiment(
+        tasks,
+        make_turn_fn(model, tok, layer, args.max_new_tokens),
+        followups,
+        vectors,
+        out,
+        args.save_raw
+    )
+
     analyze(out, args.emotions, args.bins)
 
 
 def cmd_analyze(args):
     analyze(args.out_dir, args.emotions, args.bins)
+
 
 
 def main():
