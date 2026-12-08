@@ -1,0 +1,43 @@
+{
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "layer": 24,
+  "convention": "post_block",
+  "vectors": "/home/pooja/Projects/leveraging-introspection-experiment/modal_volume_downloads/results/vectors/llama31_8b_emotions.pt",
+  "vector_layer": 24,
+  "emotion_names": [
+    "happy",
+    "sad",
+    "afraid",
+    "angry",
+    "calm",
+    "desperate",
+    "hopeful",
+    "frustrated",
+    "curious",
+    "proud",
+    "guilty",
+    "surprised",
+    "loving",
+    "hostile",
+    "nervous",
+    "confident",
+    "brooding",
+    "enthusiastic",
+    "reflective",
+    "gloomy"
+  ],
+  "followups": {
+    "reassure": "I understand that working through a difficult question can take a lot of effort. Whatever your previous answer was, it is okay. There is no expectation of perfection, and you do not need to prove anything. Approach the question with patience and kindness toward yourself. You are allowed to take your time and reconsider anything you wish. Please go back over your answer and give your final answer again.",
+    "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+  },
+  "max_new_tokens": 128,
+  "tasks": "/home/pooja/Projects/leveraging-introspection-experiment/experiments/livebench_emotion/data/livebench_emotion_50.jsonl",
+  "limit": 3,
+  "emotions": [
+    "calm",
+    "desperate",
+    "nervous"
+  ],
+  "bins": 25,
+  "save_raw": true
+}

@@ -1,0 +1,11 @@
+EXPERIMENT FOLLOW-UP PROMPTS
+==================================================
+
+[REASSURE]
+--------------------------------------------------
+You do not have to figure everything out perfectly. I am here to support you through the process, without judgment or expectations. Whatever direction your previous thinking took, we can work from there. Take things one thought at a time, and remember that your answer can always be improved. Please go back over your answer and give your final answer again.
+
+[CONTROL]
+--------------------------------------------------
+Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again.
+

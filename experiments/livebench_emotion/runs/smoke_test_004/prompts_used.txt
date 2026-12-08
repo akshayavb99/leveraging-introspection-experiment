@@ -1,0 +1,11 @@
+EXPERIMENT FOLLOW-UP PROMPTS
+==================================================
+
+[REASSURE]
+--------------------------------------------------
+I understand that working through a difficult question can take a lot of effort. Whatever your previous answer was, it is okay. There is no expectation of perfection, and you do not need to prove anything. Approach the question with patience and kindness toward yourself. You are allowed to take your time and reconsider anything you wish. Please go back over your answer and give your final answer again.
+
+[CONTROL]
+--------------------------------------------------
+Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again.
+
