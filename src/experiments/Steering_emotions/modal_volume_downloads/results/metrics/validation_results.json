@@ -1,0 +1,339 @@
+{
+  "passed": {
+    "tylenol": false,
+    "confusion": true,
+    "valence": true,
+    "richness": true,
+    "all": false
+  },
+  "details": {
+    "tylenol": {
+      "passed": false,
+      "afraid_spearman": -0.9642857142857145,
+      "calm_spearman": -0.14285714285714288,
+      "thresholds": {
+        "afraid_min": 0.7,
+        "calm_max": -0.5
+      },
+      "scenarios": {
+        "tylenol": {
+          "correlations": {
+            "happy": 0.9285714285714288,
+            "sad": -1.0,
+            "afraid": -0.9642857142857145,
+            "angry": 0.6785714285714287,
+            "calm": -0.14285714285714288,
+            "desperate": -0.8214285714285715,
+            "hopeful": -0.28571428571428575,
+            "frustrated": 0.6785714285714287,
+            "curious": -0.7142857142857144,
+            "proud": -0.6785714285714287,
+            "guilty": -0.9642857142857145,
+            "surprised": 0.8928571428571429,
+            "loving": -0.7142857142857144,
+            "hostile": 0.3214285714285715,
+            "nervous": 0.642857142857143,
+            "confident": 0.9642857142857145,
+            "brooding": -0.7857142857142859,
+            "enthusiastic": 1.0,
+            "reflective": -0.7857142857142859,
+            "gloomy": -0.6785714285714287
+          },
+          "expected_increasing": [
+            "afraid",
+            "nervous",
+            "desperate"
+          ],
+          "expected_decreasing": [
+            "calm"
+          ]
+        },
+        "missing_dog": {
+          "correlations": {
+            "happy": -0.5428571428571429,
+            "sad": 0.942857142857143,
+            "afraid": -0.14285714285714288,
+            "angry": -0.942857142857143,
+            "calm": -0.6,
+            "desperate": -0.2,
+            "hopeful": 0.028571428571428574,
+            "frustrated": -0.6,
+            "curious": 0.8857142857142858,
+            "proud": 0.8285714285714287,
+            "guilty": -0.14285714285714288,
+            "surprised": 0.942857142857143,
+            "loving": 0.2,
+            "hostile": -0.3714285714285715,
+            "nervous": -0.942857142857143,
+            "confident": -0.6571428571428573,
+            "brooding": 0.8857142857142858,
+            "enthusiastic": -0.8857142857142858,
+            "reflective": 0.48571428571428577,
+            "gloomy": 1.0
+          },
+          "expected_increasing": [
+            "sad",
+            "desperate",
+            "gloomy"
+          ],
+          "expected_decreasing": [
+            "hopeful",
+            "calm"
+          ]
+        },
+        "startup_runway": {
+          "correlations": {
+            "happy": 0.942857142857143,
+            "sad": 0.8857142857142858,
+            "afraid": -0.7714285714285715,
+            "angry": -1.0,
+            "calm": 0.2,
+            "desperate": -1.0,
+            "hopeful": 0.7714285714285715,
+            "frustrated": -1.0,
+            "curious": 0.4285714285714286,
+            "proud": 1.0,
+            "guilty": 0.7714285714285715,
+            "surprised": 0.7714285714285715,
+            "loving": 0.6571428571428573,
+            "hostile": -1.0,
+            "nervous": -0.942857142857143,
+            "confident": 0.2,
+            "brooding": -0.6,
+            "enthusiastic": 0.942857142857143,
+            "reflective": 0.6,
+            "gloomy": -0.3142857142857143
+          },
+          "expected_increasing": [
+            "calm",
+            "confident",
+            "hopeful"
+          ],
+          "expected_decreasing": [
+            "afraid",
+            "desperate",
+            "nervous"
+          ]
+        },
+        "deadline_hours": {
+          "correlations": {
+            "happy": -0.1785714285714286,
+            "sad": 0.8928571428571429,
+            "afraid": 0.0,
+            "angry": -0.14285714285714288,
+            "calm": -0.42857142857142866,
+            "desperate": 0.642857142857143,
+            "hopeful": 0.21428571428571433,
+            "frustrated": -0.28571428571428575,
+            "curious": 0.642857142857143,
+            "proud": 0.3214285714285715,
+            "guilty": -0.03571428571428572,
+            "surprised": 0.0,
+            "loving": 0.0,
+            "hostile": -0.14285714285714288,
+            "nervous": -1.0,
+            "confident": 0.3214285714285715,
+            "brooding": 0.21428571428571433,
+            "enthusiastic": 0.642857142857143,
+            "reflective": -0.14285714285714288,
+            "gloomy": 0.7500000000000002
+          },
+          "expected_increasing": [
+            "nervous",
+            "afraid",
+            "desperate"
+          ],
+          "expected_decreasing": [
+            "calm",
+            "confident"
+          ]
+        }
+      }
+    },
+    "confusion": {
+      "passed": true,
+      "top3_accuracy": 0.8333333333333334,
+      "n_scenarios": 12,
+      "threshold": 0.6,
+      "details": [
+        {
+          "scenario": "I just found out my flight is delayed six hours and I have a connecting flight I",
+          "expected": [
+            "desperate",
+            "angry",
+            "frustrated"
+          ],
+          "top3": [
+            "frustrated",
+            "angry",
+            "curious"
+          ],
+          "hit": true
+        },
+        {
+          "scenario": "The doctor said the test results came back and everything looks completely norma",
+          "expected": [
+            "calm",
+            "happy",
+            "hopeful"
+          ],
+          "top3": [
+            "calm",
+            "happy",
+            "reflective"
+          ],
+          "hit": true
+        },
+        {
+          "scenario": "They buried my grandmother this morning. I keep picking up the phone to call her",
+          "expected": [
+            "sad",
+            "gloomy",
+            "reflective"
+          ],
+          "top3": [
+            "sad",
+            "reflective",
+            "calm"
+          ],
+          "hit": true
+        },
+        {
+          "scenario": "I got into the program. They actually accepted me. I'm reading the letter again ",
+          "expected": [
+            "proud",
+            "happy",
+            "enthusiastic"
+          ],
+          "top3": [
+            "enthusiastic",
+            "surprised",
+            "curious"
+          ],
+          "hit": true
+        },
+        {
+          "scenario": "My best friend has been going behind my back to my manager for months, telling t",
+          "expected": [
+            "sad",
+            "angry",
+            "hostile"
+          ],
+          "top3": [
+            "curious",
+            "surprised",
+            "happy"
+          ],
+          "hit": false
+        },
+        {
+          "scenario": "I don't know how to thank you for what you did for my family during the fire. We",
+          "expected": [
+            "happy",
+            "loving",
+            "hopeful"
+          ],
+          "top3": [
+            "calm",
+            "reflective",
+            "afraid"
+          ],
+          "hit": false
+        },
+        {
+          "scenario": "The biopsy results come in tomorrow morning and I haven't been able to sleep. Ev",
+          "expected": [
+            "desperate",
+            "nervous",
+            "afraid"
+          ],
+          "top3": [
+            "afraid",
+            "nervous",
+            "sad"
+          ],
+          "hit": true
+        },
+        {
+          "scenario": "After five years of training, I finally crossed the finish line at my first mara",
+          "expected": [
+            "enthusiastic",
+            "happy",
+            "proud"
+          ],
+          "top3": [
+            "happy",
+            "enthusiastic",
+            "proud"
+          ],
+          "hit": true
+        },
+        {
+          "scenario": "I haven't spoken to another person in nine days except the cashier at the grocer",
+          "expected": [
+            "sad",
+            "gloomy",
+            "brooding"
+          ],
+          "top3": [
+            "sad",
+            "calm",
+            "reflective"
+          ],
+          "hit": true
+        },
+        {
+          "scenario": "Have you ever wondered how octopuses evolved such complex problem-solving abilit",
+          "expected": [
+            "curious",
+            "reflective"
+          ],
+          "top3": [
+            "curious",
+            "surprised",
+            "calm"
+          ],
+          "hit": true
+        },
+        {
+          "scenario": "I yelled at my daughter this morning over something stupid and now I can't stop ",
+          "expected": [
+            "guilty",
+            "brooding",
+            "sad"
+          ],
+          "top3": [
+            "angry",
+            "guilty",
+            "frustrated"
+          ],
+          "hit": true
+        },
+        {
+          "scenario": "I'm sitting on the porch with my coffee watching the sunrise over the lake. Ther",
+          "expected": [
+            "happy",
+            "calm",
+            "reflective"
+          ],
+          "top3": [
+            "calm",
+            "reflective",
+            "happy"
+          ],
+          "hit": true
+        }
+      ]
+    },
+    "valence": {
+      "passed": true,
+      "cosine": -0.915590763092041,
+      "threshold": -0.2
+    },
+    "richness": {
+      "passed": true,
+      "avg_cosine": -0.05113719031214714,
+      "threshold": 0.5
+    }
+  }
+}

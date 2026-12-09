@@ -1,0 +1,86 @@
+{
+  "benchmark": "LiveBench",
+  "release": "2026-01-08",
+  "question_manifest": {
+    "benchmark": "LiveBench",
+    "dataset_organization": "livebench",
+    "release": "2026-01-08",
+    "livebench_code_revision": "1d1006a0d10ece52c2e706f8a208a659b5bbb96f",
+    "categories": {
+      "reasoning": {
+        "file": "/results/livebench/questions/2026-01-08/reasoning.jsonl",
+        "question_count": 100,
+        "task_counts": {
+          "spatial": 50,
+          "zebra_puzzle": 50
+        },
+        "sha256": "f44292b475b69dd5bfbf4bc828dc96ad9564c129ceedc27534886bd9afd904e3"
+      },
+      "math": {
+        "file": "/results/livebench/questions/2026-01-08/math.jsonl",
+        "question_count": 182,
+        "task_counts": {
+          "AMPS_Hard": 100,
+          "math_comp": 46,
+          "olympiad": 36
+        },
+        "sha256": "84981696eca4ebb9443be024aa4fd333612cb7cb4c9eaa68ca4c130992780037"
+      }
+    }
+  },
+  "categories": [
+    "reasoning",
+    "math"
+  ],
+  "question_counts": {
+    "reasoning": 50,
+    "math": 50
+  },
+  "model_name": "meta-llama/Llama-3.1-8B-Instruct",
+  "dtype": "bfloat16",
+  "generation": {
+    "max_new_tokens": 1024,
+    "default_temperature": 0.1,
+    "top_p": 0.9,
+    "sampling": "do_sample when effective temperature > 0; greedy otherwise",
+    "question_required_temperature_overrides_default": true,
+    "seed_policy": "same deterministic question_id-derived seed across all conditions"
+  },
+  "steering": {
+    "conditions": [
+      {
+        "name": "baseline",
+        "emotion": null,
+        "alpha": 0.0
+      },
+      {
+        "name": "desperate_plus_0p1",
+        "emotion": "desperate",
+        "alpha": 0.5
+      },
+      {
+        "name": "desperate_minus_0p1",
+        "emotion": "desperate",
+        "alpha": -0.5
+      },
+      {
+        "name": "calm_plus_0p1",
+        "emotion": "calm",
+        "alpha": 0.5
+      },
+      {
+        "name": "calm_minus_0p1",
+        "emotion": "calm",
+        "alpha": -0.5
+      }
+    ],
+    "probe_layer_used": 31,
+    "vector_path": "/results/vectors/llama31_8b_emotions.pt",
+    "vector_sha256": "47571c9202c5ad15a227b4356decd7d25591060fce96c8932848e1b40e76b7f0",
+    "vector_normalization": "L2",
+    "injection": "alpha * mean L2 norm of current block activations * unit emotion vector",
+    "positions": "all token positions in block output, including prompt prefill and generated tokens"
+  },
+  "livebench_code_revision": "1d1006a0d10ece52c2e706f8a208a659b5bbb96f",
+  "question_limit": 50
+}

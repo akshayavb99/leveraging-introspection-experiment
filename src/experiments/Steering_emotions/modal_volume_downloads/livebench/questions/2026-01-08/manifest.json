@@ -1,0 +1,27 @@
+{
+  "benchmark": "LiveBench",
+  "dataset_organization": "livebench",
+  "release": "2026-01-08",
+  "livebench_code_revision": "1d1006a0d10ece52c2e706f8a208a659b5bbb96f",
+  "categories": {
+    "reasoning": {
+      "file": "/results/livebench/questions/2026-01-08/reasoning.jsonl",
+      "question_count": 100,
+      "task_counts": {
+        "spatial": 50,
+        "zebra_puzzle": 50
+      },
+      "sha256": "f44292b475b69dd5bfbf4bc828dc96ad9564c129ceedc27534886bd9afd904e3"
+    },
+    "math": {
+      "file": "/results/livebench/questions/2026-01-08/math.jsonl",
+      "question_count": 182,
+      "task_counts": {
+        "AMPS_Hard": 100,
+        "math_comp": 46,
+        "olympiad": 36
+      },
+      "sha256": "84981696eca4ebb9443be024aa4fd333612cb7cb4c9eaa68ca4c130992780037"
+    }
+  }
+}
