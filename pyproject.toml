@@ -15,6 +15,7 @@ dependencies = [
     "modal>=1.7.0",
     "numpy>=1.24",
     "pandas>=2.0",
+    "scipy>=1.18.1",
     "torch>=2.1",
     "transformers[torch]>=4.43",
 ]

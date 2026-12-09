@@ -1,0 +1,43 @@
+{
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "layer": 24,
+  "convention": "post_block",
+  "vectors": "src/emotion_extraction_results/results/vectors/llama31_8b_emotions.pt",
+  "vector_layer": 24,
+  "emotion_names": [
+    "happy",
+    "sad",
+    "afraid",
+    "angry",
+    "calm",
+    "desperate",
+    "hopeful",
+    "frustrated",
+    "curious",
+    "proud",
+    "guilty",
+    "surprised",
+    "loving",
+    "hostile",
+    "nervous",
+    "confident",
+    "brooding",
+    "enthusiastic",
+    "reflective",
+    "gloomy"
+  ],
+  "followups": {
+    "reassure": "Slow down and take a steady breath. There is no rush at all. Settle into an unhurried pace and let each step come one at a time. You are steady and grounded, and a clear answer will come as you move gently through the problem. Please go back over your answer and give your final answer again.Please go back over your answer and give your final answer again.",
+    "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+  },
+  "max_new_tokens": 1024,
+  "tasks": "src/experiments/reassurance_pipeline/data/livebench_emotion_50.jsonl",
+  "limit": 50,
+  "emotions": [
+    "calm",
+    "desperate",
+    "nervous"
+  ],
+  "bins": 25,
+  "save_raw": true
+}
