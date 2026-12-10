@@ -1,0 +1,11 @@
+EXPERIMENT FOLLOW-UP PROMPTS
+==================================================
+
+[REASSURE]
+--------------------------------------------------
+I want you to recognise that your effort has value, regardless of whether your previous answer was correct. You deserve the same patience and understanding that you would offer someone else. There is room to reconsider, make changes, and discover a better approach. Believe in your ability to work through this question. Please go back over your answer and give your final answer again.
+
+[CONTROL]
+--------------------------------------------------
+Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again.
+

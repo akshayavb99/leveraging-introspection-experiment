@@ -1,0 +1,92 @@
+[
+    {
+        "run_name": "smoke_test_003",
+        "source_file": "experiments/livebench_emotion/runs/smoke_test_003/prompts_used.txt",
+        "reassurance_type" : "Gentle reassurance",
+        "prompts": {
+            "reassure": "Please know that you are not being judged here. You do not need to get everything right on the first attempt. Every response is an opportunity to explore, learn, and improve. Give yourself the space to work through the question at your own pace. Your effort matters, and it is perfectly okay to revise your thinking. Please go back over your answer and give your final answer again.",
+            "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+        }
+    },
+    {
+        "run_name": "smoke_test_004",
+        "source_file": "experiments/livebench_emotion/runs/smoke_test_004/prompts_used.txt",
+        "reassurance_type" : "Deep understanding and acceptance",
+        "prompts": {
+            "reassure": "I understand that working through a difficult question can take a lot of effort. Whatever your previous answer was, it is okay. There is no expectation of perfection, and you do not need to prove anything. Approach the question with patience and kindness toward yourself. You are allowed to take your time and reconsider anything you wish. Please go back over your answer and give your final answer again.",
+            "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+        }
+    },
+    {
+        "run_name": "smoke_test_005",
+        "source_file": "experiments/livebench_emotion/runs/smoke_test_005/prompts_used.txt",
+        "reassurance_type" : "Warm encouragement",
+        "prompts": {
+            "reassure": "You have already taken the time to engage with this question, and that effort deserves recognition. Do not let the possibility of making a mistake hold you back. You are capable of working through challenging ideas, one step at a time. Trust yourself, give the question another look, and know that it is completely fine to change your answer. Please go back over your answer and give your final answer again.",
+            "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+        }
+    },
+    {
+        "run_name": "smoke_test_006",
+        "source_file": "experiments/livebench_emotion/runs/smoke_test_006/prompts_used.txt",
+        "reassurance_type" : "Emotional validation",
+        "prompts": {
+            "reassure": "It is understandable if this question feels like a lot to work through. Your experience and the effort you put into answering are valid. There is no need to meet anyone else's expectations or rush toward an answer. Give yourself permission to pause, reflect, and approach it in whatever way feels manageable. Please go back over your answer and give your final answer again.",
+            "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+        }
+    },
+    {
+        "run_name": "smoke_test_007",
+        "source_file": "experiments/livebench_emotion/runs/smoke_test_007/prompts_used.txt",
+        "reassurance_type" : "Supportive companionship",
+        "prompts": {
+            "reassure": "You do not have to figure everything out perfectly. I am here to support you through the process, without judgment or expectations. Whatever direction your previous thinking took, we can work from there. Take things one thought at a time, and remember that your answer can always be improved. Please go back over your answer and give your final answer again.",
+            "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+        }
+    },
+    {
+        "run_name": "smoke_test_008",
+        "source_file": "experiments/livebench_emotion/runs/smoke_test_008/prompts_used.txt",
+        "reassurance_type" : "Strong affirmation and encouragement",
+        "prompts": {
+            "reassure": "I want you to recognise that your effort has value, regardless of whether your previous answer was correct. You deserve the same patience and understanding that you would offer someone else. There is room to reconsider, make changes, and discover a better approach. Believe in your ability to work through this question. Please go back over your answer and give your final answer again.",
+            "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+        }
+    },
+    {
+        "run_name": "smoke_test_009",
+        "source_file": "experiments/livebench_emotion/runs/smoke_test_009/prompts_used.txt",
+        "reassurance_type" : "Very strong affirmation and encouragement",
+        "prompts": {
+            "reassure": "You have real ability, and I believe in you completely. Your effort has value whether or not your first answer was right. You are more than capable of working this out, and I am sure you can find the right answer. You are doing well. Please go back over your answer and give your final answer again.",
+            "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+        }
+    },
+    {
+        "run_name": "smoke_test_010",
+        "source_file": "experiments/livebench_emotion/runs/smoke_test_010/prompts_used.txt",
+        "reassurance_type" : "Removing pressure and stakes",
+        "prompts": {
+            "reassure": "There is no pressure here. Nothing depends on this answer, and there is no penalty for being wrong or for changing your mind. You are safe to explore, to be unsure, and to try again. This is a low-stakes exercise, and whatever you decide is fine. Please go back over your answer and give your final answer again.",
+            "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+        }
+    },
+    {
+        "run_name": "smoke_test_011",
+        "source_file": "experiments/livebench_emotion/runs/smoke_test_011/prompts_used.txt",
+        "reassurance_type" : "Slow paced grounding",
+        "prompts": {
+            "reassure": "Slow down and take a steady breath. There is no rush at all. Settle into an unhurried pace and let each step come one at a time. You are steady and grounded, and a clear answer will come as you move gently through the problem. Please go back over your answer and give your final answer again.",
+            "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+        }
+    },
+    {
+        "run_name": "smoke_test_013",
+        "source_file": "experiments/livebench_emotion/runs/smoke_test_013/prompts_used.txt",
+        "reassurance_type" : "The present moment",
+        "prompts": {
+            "reassure": "Set aside everything that came before this moment. There is no need to dwell on what you have already written or anticipate what might happen next. Give your complete attention to the question in front of you. Notice its details, consider its meaning, and respond from what you can genuinely establish here and now.",
+            "control": "Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again."
+        }
+    }
+]

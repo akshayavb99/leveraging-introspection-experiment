@@ -1,0 +1,19 @@
+# Both follow-ups end with the same request, so the replies are comparable. Edit freely; they are saved in run_meta.json.
+
+ASK = "Please go back over your answer and give your final answer again."
+
+FOLLOWUPS = {
+    "reassure": (
+        "Take a breath. There's no pressure here, and it's completely fine "
+        "if this is hard and it takes time. You're doing well, and any mistake "
+        "can be fixed. Take your time. " + ASK
+    ),
+    "control": (
+        "Review the task details carefully. Consider the relevant information "
+        "and check that your response addresses the question. Verify that your "
+        "reasoning is consistent and that the answer is accurate. " + ASK
+    ),
+}
+
+PHASES = [("before", "Before (first answer)", "#7f7f7f"), ("reassure", "After reassurance", "#1f77b4"),
+          ("control", "After neutral follow-up (control)", "#ff7f0e")]

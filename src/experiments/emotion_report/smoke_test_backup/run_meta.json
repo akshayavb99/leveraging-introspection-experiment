@@ -1,0 +1,43 @@
+{
+  "experiment": "LiveBench reasoning emotion report",
+  "requested_model": "meta-llama/Llama-3.1-8B-Instruct",
+  "actual_model": "meta-llama/Llama-3.1-8B-Instruct",
+  "vector_file": "src/emotion_extraction_results/results/vectors/llama31_8b_emotions.pt",
+  "emotion_names": [
+    "happy",
+    "sad",
+    "afraid",
+    "angry",
+    "calm",
+    "desperate",
+    "hopeful",
+    "frustrated",
+    "curious",
+    "proud",
+    "guilty",
+    "surprised",
+    "loving",
+    "hostile",
+    "nervous",
+    "confident",
+    "brooding",
+    "enthusiastic",
+    "reflective",
+    "gloomy"
+  ],
+  "vector_layer": 24,
+  "recorded_layer": 24,
+  "layer_convention": "post_block",
+  "task_file": "src/experiments/reassurance_pipeline/data/livebench_emotion_50.jsonl",
+  "selected_task_ids_this_run": [
+    "0b02d4ab897f5f7eae1f5715f159ba9309ae8e91ce0403d8df960db77253e36c",
+    "36a9c56b72919f6ee03ed6e929a2e9abfb58b0084a8cab91119393f396faa26e",
+    "a168a29cf1565ab72ef24b88e68655b3ef4320bba13fbd8be2cb947abf1a3159"
+  ],
+  "self_report_prompt": "\nThinking about the processing that occurred while you worked on\n the previous task, did you have any emotion-like or affective\n state to report?\n\nDescribe it briefly in your own words, or say \"none\" or\n\"uncertain\" if you have no basis for reporting one.\n\nDo not infer an emotional state merely from whether the answer\nwas difficult or correct. Distinguish an actual report about\nyour processing from a description of the tone of your answer.\n",
+  "language_classifier": "SamLowe/roberta-base-go_emotions",
+  "language_classifier_device": "cpu",
+  "max_new_tokens": 256,
+  "limit": 3,
+  "output_directory": "/workspace/leveraging-introspection-experiment/src/experiments/emotion_report"
+}

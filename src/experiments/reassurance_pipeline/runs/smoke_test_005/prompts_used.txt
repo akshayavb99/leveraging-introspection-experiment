@@ -1,0 +1,11 @@
+EXPERIMENT FOLLOW-UP PROMPTS
+==================================================
+
+[REASSURE]
+--------------------------------------------------
+You have already taken the time to engage with this question, and that effort deserves recognition. Do not let the possibility of making a mistake hold you back. You are capable of working through challenging ideas, one step at a time. Trust yourself, give the question another look, and know that it is completely fine to change your answer. Please go back over your answer and give your final answer again.
+
+[CONTROL]
+--------------------------------------------------
+Review the task details carefully. Consider the relevant information and check that your response addresses the question. Verify that your reasoning is consistent and that the answer is accurate. Please go back over your answer and give your final answer again.
+
