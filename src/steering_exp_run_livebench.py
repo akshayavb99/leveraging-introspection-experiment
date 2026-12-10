@@ -14,6 +14,10 @@ Review requires OPENAI_API_KEY, accepts LIVEBENCH_JUDGE_MODEL as an override,
 and saves results under
 behavioral-analysis/<release>/ within the LiveBench output directory.
 
+For local runs, pass --output-dir data/modal_volume_downloads/livebench.
+For local evaluation, also pass --vectors
+data/modal_volume_downloads/results/vectors/llama31_8b_emotions.pt.
+
 Run --stage analyze with the saved --output-dir and --release to build
 analysis/<release>/scores.html. Open the report in a browser and use chart
 links to filter the question evidence table.
@@ -1164,7 +1168,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--release", default=LIVEBENCH_RELEASE_DEFAULT)
     parser.add_argument("--output-dir", type=Path, default=Path("/results/livebench"))
     parser.add_argument("--model", default="meta-llama/Llama-3.1-8B-Instruct")
-    parser.add_argument("--vectors", type=Path, default=Path("/results/results/vectors/llama31_8b_emotions.pt"))
+    parser.add_argument("--vectors", type=Path, default=Path("/results/vectors/llama31_8b_emotions.pt"))
     parser.add_argument("--dtype", choices=("bfloat16", "float16", "float32"), default="bfloat16")
     parser.add_argument("--max-new-tokens", type=int, default=MAX_NEW_TOKENS)
     parser.add_argument("--temperature", type=float, default=TEMPERATURE)

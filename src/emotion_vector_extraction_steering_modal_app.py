@@ -48,7 +48,7 @@ Vector extraction and validation:
     extract
         Runs EmotionScope's scripts/extract_all.py using the selected model and
         Hugging Face backend. Extracts activation-based emotion vectors for all
-        20 core emotions and saves the vector artefact under /results/results/vectors.
+        20 core emotions and saves the vector artefact under /results/vectors.
         Neutral prompts are used by EmotionScope as the neutral reference data.
 
     validate
@@ -56,26 +56,78 @@ Vector extraction and validation:
         and model. This is the upstream vector-validation step; it does not change
         the generated stories or re-extract vectors.
 
+LiveBench evaluation:
+    livebench_download
+        Downloads the configured LiveBench 2026-01-08 question
+        datasets, filters them to that release, and saves question files plus a
+        manifest (counts and hashes) on the Modal Volume.
+
+    livebench_evaluate
+        Runs the selected model on the saved questions using the extracted
+        EmotionScope vectors and official LiveBench scoring. The runner currently
+        evaluates baseline and both signs of 0.5 steering for desperate and calm.
+        It records the conditions and strengths in livebench/runs/<release>/run_config.json
+        and saves answers and judgments incrementally so runs can resume.
+        Set LIVEBENCH_QUESTION_LIMIT in run_livebench.py to cap
+        questions per category.
+
+    livebench_review
+        Runs immediately after evaluation in the livebench and all pipelines.
+        Uses an OpenAI judge to review saved questions, ground truths, and model
+        answers for possible cheating, suspicious overlap, refusal, and giving up.
+        Optionally override the judge with LIVEBENCH_JUDGE_MODEL locally.
+        Provide OPENAI_API_KEY through the
+        Modal openai-secret. The stage saves per-question review JSONL and a
+        completion manifest under livebench/behavioral-analysis/<release>/.
+        Rerun this stage to resume from matching cached reviews.
+
+    livebench_analyze
+        The Modal stage checks that official judgments are complete. It builds
+        livebench/analysis/<release>/scores.html directly from the saved run
+        configuration, questions, answers, judgments, and available judge reviews.
+        The report shows answer outcomes, paired changes vs. baseline, judge flags
+        and review coverage, and a searchable question evidence table. Partial or
+        missing judge reviews are shown in the report.
+
+    livebench
+        Convenience composite that runs livebench_download, livebench_evaluate,
+        then livebench_review and livebench_analyze in that order.
+
     all
-        Runs prepare -> generate -> ingest -> verify -> extract -> validate. The model is
-        downloaded automatically before the first GPU stage when not already cached.
+        Runs prepare -> generate -> ingest -> verify -> extract -> validate ->
+        livebench_download -> livebench_evaluate -> livebench_review -> livebench_analyze.
+        The model is downloaded before the first GPU stage when needed.
 
     download
         Downloads the selected persisted Modal Volume directories to download_dir
-        on the local machine. This is a retrieval utility, not an experiment stage.
+        on the local machine, including livebench/ when present.
 
 Stages are independently selectable and comma-separated selections execute in the
 order supplied. Prerequisites are checked before each stage; a failed stage stops
 the pipeline, so later stages are not run.
 
 Run examples:
-    modal run modal_app.py --stage snapshot_clean
-    modal run modal_app.py --stage prepare
-    modal run modal_app.py --stage prepare --clear-contributions
-    modal run modal_app.py --stage generate,ingest,verify
-    modal run modal_app.py --stage extract,validate --skip-prerequisites
-    modal run modal_app.py --stage all
-    modal run modal_app.py --stage download
+    uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage snapshot_clean
+    uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage prepare
+    uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage prepare --clear-contributions
+    uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage generate,ingest,verify
+    uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage extract,validate --skip-prerequisites
+    uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage livebench
+    uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage livebench_review
+    uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage livebench_analyze
+    uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage all
+    uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage download --download-dir modal_volume_downloads
+
+The LiveBench pipeline builds and commits the report to the volume. For an
+existing evaluation, run the livebench_analyze stage to build just the report.
+By default Modal downloads the results after the stage succeeds. To download
+only the HTML from the volume into the current directory:
+    modal volume get tara-prj-vol /livebench/analysis/2026-01-08/scores.html scores.html
+
+For a full download, open
+modal_volume_downloads/livebench/analysis/2026-01-08/scores.html in a browser.
+Select a condition or judge flag to filter the question evidence table. Expand
+Reference to see the expected answer supplied by LiveBench.
 """
 
 from __future__ import annotations
@@ -143,6 +195,15 @@ NEUTRAL_CORPUS = DATA_DIR / "neutral" / "neutral_prompts.jsonl"
 GENERATED_STORIES = GENERATED_DIR / "llama31_8b_100_per_emotion.jsonl"
 VECTOR_PATH = RESULTS_DIR / "vectors" / "llama31_8b_emotions.pt"
 
+# LiveBench benchmark questions/results are stored separately from EmotionScope data.
+LIVEBENCH_RELEASE = "2026-01-08"
+LIVEBENCH_DIR = VOLUME_MOUNT / "livebench"
+LIVEBENCH_SOURCE = Path(__file__).resolve().with_name("steering_exp_run_livebench.py")
+LIVEBENCH_SCRIPT = REPO_DIR / LIVEBENCH_SOURCE.name
+LIVEBENCH_REPO_DIR = Path("/root/livebench")
+
+
+# Central stage registry. Keep each stage's command and execution settings here.
 # Stages with custom Python orchestration use handler names instead of a shell command.
 JOB_SPECS = [
     {
@@ -224,6 +285,62 @@ JOB_SPECS = [
         "timeout_seconds": 86400,
         "gpu": "A100",
     },
+    {
+        "name": "livebench_download",
+        "runner": "cpu",
+        "cmd": [
+            str(LIVEBENCH_SCRIPT),
+            "--stage", "download",
+            "--release", "{release}",
+            "--output-dir", "{livebench_dir}",
+        ],
+        "timeout_seconds": 7200,
+        "description": "Download pinned reasoning and mathematics questions from Hugging Face.",
+    },
+    {
+        "name": "livebench_evaluate",
+        "runner": "gpu",
+        "cmd": [
+            str(LIVEBENCH_SCRIPT),
+            "--stage", "evaluate",
+            "--release", "{release}",
+            "--output-dir", "{livebench_dir}",
+            "--model", "{model_name}",
+            "--vectors", "{vector_path}",
+            "--dtype", "{dtype}",
+        ],
+        "timeout_seconds": 86400,
+        "gpu": "A100",
+        "description": "Evaluate baseline and the configured steering conditions with official LiveBench scoring.",
+    },
+    {
+        "name": "livebench_analyze",
+        "runner": "cpu",
+        "cmd": [
+            str(LIVEBENCH_SCRIPT),
+            "--stage", "analyze",
+            "--release", "{release}",
+            "--output-dir", "{livebench_dir}",
+        ],
+        "timeout_seconds": 7200,
+        "description": "Build the standalone LiveBench HTML report from saved results.",
+    },
+    {
+        "name": "livebench_review",
+        "runner": "cpu",
+        "cmd": [str(LIVEBENCH_SCRIPT), "--stage", "review",
+                "--release", "{release}", "--output-dir", "{livebench_dir}"],
+        "timeout_seconds": 7200,
+        "description": "Review saved LiveBench answers for cheating, refusal, and giving up.",
+    },
+    {
+        "name": "livebench",
+        "runner": "pipeline",
+        "handler": "livebench",
+        "cmd": [],
+        "timeout_seconds": 100800,
+        "description": "Run LiveBench download, evaluation, review, and analysis in sequence.",
+    },
 ]
 JOB_SPEC_BY_NAME = {spec["name"]: spec for spec in JOB_SPECS}
 
@@ -256,6 +373,15 @@ image = (
         f"uv sync --project {REPO_DIR} --no-dev",
         f"{VENV_DIR}/bin/python -c 'import torch; print(\"torch:\", torch.__version__, \"cuda:\", torch.cuda.is_available())'",
     )
+    .run_commands(
+        f"git clone --depth 1 https://github.com/LiveBench/LiveBench.git {LIVEBENCH_REPO_DIR}",
+        f"uv pip install --python {VENV_DIR}/bin/python -e {LIVEBENCH_REPO_DIR} python-dotenv",
+        f"git -C {LIVEBENCH_REPO_DIR} rev-parse HEAD > {LIVEBENCH_REPO_DIR / 'COMMIT_SHA'}",
+    )
+)
+image = image.add_local_file(
+    str(LIVEBENCH_SOURCE),
+    remote_path=str(LIVEBENCH_SCRIPT),
 )
 
 volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
@@ -273,6 +399,7 @@ def _container_env(cache_dir: Path) -> dict[str, str]:
     env["PATH"] = f"{VENV_DIR}/bin:{env.get('PATH', '')}"
     env["HF_HOME"] = str(cache_dir)
     env["HUGGINGFACE_HUB_CACHE"] = str(cache_dir / "hub")
+    env["LIVEBENCH_REPO_DIR"] = str(LIVEBENCH_REPO_DIR)
     env["TOKENIZERS_PARALLELISM"] = "false"
     return env
 
@@ -282,6 +409,23 @@ def _run_repo_command(args: list[str], env: dict[str, str]) -> None:
     cmd = [str(VENV_DIR / "bin" / "python"), *args]
     print("[COMMAND]", " ".join(cmd), flush=True)
     subprocess.run(cmd, cwd=REPO_DIR, env=env, check=True)
+
+
+def _check_livebench_snapshot(env: dict[str, str], *, analysis: bool = False) -> None:
+    try:
+        _run_repo_command(
+            [str(LIVEBENCH_SCRIPT), "--stage", "check-analysis" if analysis else "check-questions",
+             "--output-dir", str(LIVEBENCH_DIR), "--release", LIVEBENCH_RELEASE],
+            env,
+        )
+    except subprocess.CalledProcessError as exc:
+        manifest = LIVEBENCH_DIR / "questions" / LIVEBENCH_RELEASE / "manifest.json"
+        raise RuntimeError(
+            f"LiveBench prerequisite failed for {manifest} on Volume {VOLUME_NAME}. "
+            "For a missing or invalid snapshot, run "
+            "'uv run modal run src/emotion_vector_extraction_steering_modal_app.py --stage livebench_download'. "
+            "See the runner output for details."
+        ) from exc
 
 
 def _link_volume_dirs_into_repo() -> None:
@@ -602,6 +746,22 @@ def check_stage_prerequisites(stage: str, model_name: str = MODEL_NAME) -> str:
                 f"Missing vectors: {VECTOR_PATH}. Run 'extract' successfully first."
             )
         _check_hf_cache_or_raise(cache_dir, model_name)
+    elif stage == "livebench_download":
+        pass
+    elif stage == "livebench_evaluate":
+        volume.reload()
+        _check_livebench_snapshot(_container_env(cache_dir))
+        if not VECTOR_PATH.is_file():
+            raise FileNotFoundError(
+                f"Missing emotion vectors: {VECTOR_PATH}. Run 'extract' first."
+            )
+        _check_hf_cache_or_raise(cache_dir, model_name)
+    elif stage == "livebench_review":
+        volume.reload()
+        _check_livebench_snapshot(_container_env(cache_dir))
+    elif stage == "livebench_analyze":
+        volume.reload()
+        _check_livebench_snapshot(_container_env(cache_dir), analysis=True)
     elif stage in {"prepare", "download_model"}:
         pass
     else:
@@ -618,12 +778,17 @@ def check_stage_prerequisites(stage: str, model_name: str = MODEL_NAME) -> str:
     image=image,
     gpu="A100",
     memory=49152,
-    secrets=[modal.Secret.from_name("huggingface-secret")],
+    secrets=[
+        modal.Secret.from_name("huggingface-secret"),
+        modal.Secret.from_name("openai-secret", required_keys=["OPENAI_API_KEY"]),
+    ],
     volumes={str(VOLUME_MOUNT): volume},
     timeout=86400,
 )
 def run_stage(stage: str, model_name: str = MODEL_NAME, dtype: str = MODEL_DTYPE) -> str:
     """Execute one independently selectable dataset/extraction stage."""
+    if stage == "livebench_evaluate":
+        volume.reload()
     cache_dir = VOLUME_MOUNT / HF_CACHE_SUBDIR
     cache_dir.mkdir(parents=True, exist_ok=True)
     env = _container_env(cache_dir)
@@ -632,7 +797,7 @@ def run_stage(stage: str, model_name: str = MODEL_NAME, dtype: str = MODEL_DTYPE
     if stage not in JOB_SPEC_BY_NAME or JOB_SPEC_BY_NAME[stage]["runner"] != "gpu":
         raise ValueError(f"Unsupported GPU stage: {stage}")
 
-    if stage in {"generate", "extract", "validate"}:
+    if stage in {"generate", "extract", "validate", "livebench_evaluate"}:
         _check_hf_cache_or_raise(cache_dir, model_name)
 
     if stage == "generate":
@@ -798,7 +963,7 @@ def run_stage(stage: str, model_name: str = MODEL_NAME, dtype: str = MODEL_DTYPE
         if "One or more validation gates failed" in validation.stdout:
             raise RuntimeError(
                 "EmotionScope validation completed but one or more validation gates failed. "
-                "Review the validation output in the Modal logs."
+                "Review the validation output in the Modal logs before proceeding to LiveBench."
             )
         if "All validation gates passed" not in validation.stdout:
             raise RuntimeError(
@@ -808,7 +973,50 @@ def run_stage(stage: str, model_name: str = MODEL_NAME, dtype: str = MODEL_DTYPE
         volume.commit()
         return "All EmotionScope validation gates passed."
 
+    if stage == "livebench_evaluate":
+        if not LIVEBENCH_SCRIPT.exists():
+            raise FileNotFoundError(f"LiveBench runner was not packaged into the image: {LIVEBENCH_SCRIPT}")
+        if not VECTOR_PATH.exists():
+            raise FileNotFoundError(
+                f"Missing extracted vectors: {VECTOR_PATH}. Run stage='extract' first."
+            )
+        _check_livebench_snapshot(env)
+        livebench_cmd = _job_command(
+            "livebench_evaluate",
+            release=LIVEBENCH_RELEASE,
+            livebench_dir=LIVEBENCH_DIR,
+            model_name=model_name,
+            vector_path=VECTOR_PATH,
+            dtype=dtype,
+        )
+        try:
+            _run_repo_command(livebench_cmd, env)
+        finally:
+            volume.commit()
+        return "LiveBench baseline and six steering conditions completed."
+
     raise AssertionError("Unreachable stage")
+
+
+@app.function(
+    image=image,
+    cpu=4,
+    secrets=[modal.Secret.from_name("openai-secret", required_keys=["OPENAI_API_KEY"])],
+    volumes={str(VOLUME_MOUNT): volume},
+    timeout=7200,
+)
+def run_livebench_review(judge_model: str) -> str:
+    volume.reload()
+    env = _container_env(VOLUME_MOUNT / HF_CACHE_SUBDIR)
+    env["LIVEBENCH_JUDGE_MODEL"] = judge_model
+    command = _job_command(
+        "livebench_review", release=LIVEBENCH_RELEASE, livebench_dir=LIVEBENCH_DIR
+    )
+    try:
+        _run_repo_command(command, env)
+    finally:
+        volume.commit()
+    return f"LiveBench behavioral review saved under {LIVEBENCH_DIR / 'behavioral-analysis' / LIVEBENCH_RELEASE}."
 
 
 @app.function(
@@ -823,9 +1031,37 @@ def run_cpu_stage(stage: str) -> str:
     if stage not in JOB_SPEC_BY_NAME or JOB_SPEC_BY_NAME[stage]["runner"] != "cpu" or JOB_SPEC_BY_NAME[stage].get("handler") in {"snapshot_clean", "prepare", "download_model"}:
         raise ValueError(f"Unsupported CPU stage: {stage}")
 
+    if stage in {"livebench_download", "livebench_analyze"}:
+        volume.reload()
     cache_dir = VOLUME_MOUNT / HF_CACHE_SUBDIR
     env = _container_env(cache_dir)
     _link_volume_dirs_into_repo()
+
+    if stage == "livebench_download":
+        livebench_cmd = _job_command(
+            "livebench_download",
+            release=LIVEBENCH_RELEASE,
+            livebench_dir=LIVEBENCH_DIR,
+        )
+        _run_repo_command(livebench_cmd, env)
+        _check_livebench_snapshot(env)
+        volume.commit()
+        manifest = LIVEBENCH_DIR / "questions" / LIVEBENCH_RELEASE / "manifest.json"
+        return f"LiveBench snapshot committed to Volume {VOLUME_NAME}: {manifest}"
+
+    if stage == "livebench_analyze":
+        _check_livebench_snapshot(env, analysis=True)
+        livebench_cmd = _job_command(
+            "livebench_analyze",
+            release=LIVEBENCH_RELEASE,
+            livebench_dir=LIVEBENCH_DIR,
+        )
+        _run_repo_command(livebench_cmd, env)
+        report = LIVEBENCH_DIR / "analysis" / LIVEBENCH_RELEASE / "scores.html"
+        if not report.is_file() or report.stat().st_size == 0:
+            raise RuntimeError(f"LiveBench analysis did not produce a report at {report}")
+        volume.commit()
+        return f"Download the LiveBench report from {VOLUME_NAME}:/{report.relative_to(VOLUME_MOUNT)}"
 
     if stage == "ingest":
         if not DATA_DIR.exists():
@@ -862,7 +1098,10 @@ def run_cpu_stage(stage: str) -> str:
 
 ALL_STAGES = [
     spec["name"] for spec in JOB_SPECS
-    if spec["name"] not in {"snapshot_clean", "prepare", "download_model"}
+    if spec["name"] not in {
+        "snapshot_clean", "prepare", "download_model", "livebench",
+        "livebench_download", "livebench_evaluate", "livebench_review", "livebench_analyze",
+    }
 ]
 
 
@@ -871,17 +1110,31 @@ def _download_volume(download_dir: str) -> None:
     local_root.mkdir(parents=True, exist_ok=True)
     results_dir = local_root / "results"
     results_dir.mkdir(exist_ok=True)
-    for remote_dir, destination in (
+    directories = [
         ("/data", local_root),
         ("/vectors", results_dir),
         ("/figures", results_dir),
         ("/metrics", results_dir),
-    ):
+    ]
+    entries = subprocess.run(
+        ["modal", "volume", "ls", VOLUME_NAME, "/"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.splitlines()
+    directories.append(("/livebench", local_root))
+    available = {entry.strip().strip("/") for entry in entries}
+    directories = [pair for pair in directories if pair[0].strip("/") in available]
+    if not directories:
+        print(f"[DOWNLOAD] No experiment directories found in {VOLUME_NAME}")
+        return
+    for remote_dir, destination in directories:
         subprocess.run(
             ["modal", "volume", "get", "--force", VOLUME_NAME, remote_dir, str(destination)],
             check=True,
         )
-    print(f"[DOWNLOAD] Retrieved data, vectors, figures, and metrics into {local_root}")
+    downloaded = ", ".join(remote_dir.strip("/") for remote_dir, _ in directories)
+    print(f"[DOWNLOAD] Retrieved {downloaded} into {local_root}")
 
 
 
@@ -898,6 +1151,8 @@ def main(
 ):
     """Run comma-separated stages sequentially, checking prerequisites first.
 
+    Example: --stage extract,validate,livebench
+    The composite 'livebench' expands to download -> evaluate -> review -> analyze.
     """
     requested = [part.strip() for part in stage.split(",") if part.strip()]
     if not requested:
@@ -923,7 +1178,29 @@ def main(
             raise
         return
 
-    expanded = ["prepare", *ALL_STAGES] if requested == ["all"] else requested
+    expanded: list[str] = []
+    for name in requested:
+        if name == "all":
+            expanded.append("prepare")
+            expanded.extend(ALL_STAGES)
+            expanded.extend([
+                "livebench_download", "livebench_evaluate", "livebench_review", "livebench_analyze"
+            ])
+        elif name == "livebench":
+            expanded.extend([
+                "livebench_download", "livebench_evaluate", "livebench_review", "livebench_analyze"
+            ])
+        else:
+            expanded.append(name)
+
+    if len(expanded) != len(set(expanded)):
+        raise ValueError(
+            "The selected stages expand to duplicate work. Do not combine 'livebench' "
+            "with its individual livebench_* stages, or repeat a stage."
+        )
+
+    judge_model = os.environ.get("LIVEBENCH_JUDGE_MODEL", "").strip()
+
     model_cache_ready = False
     completed: list[str] = []
 
@@ -971,6 +1248,8 @@ def main(
                     model_name=model_name, force=force_model_download
                 )
                 model_cache_ready = True
+            elif selected_stage == "livebench_review":
+                result = run_livebench_review.remote(judge_model)
             elif JOB_SPEC_BY_NAME[selected_stage]["runner"] == "cpu":
                 result = run_cpu_stage.remote(selected_stage)
             elif JOB_SPEC_BY_NAME[selected_stage]["runner"] == "gpu":
